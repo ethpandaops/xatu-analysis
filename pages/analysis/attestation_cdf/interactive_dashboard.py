@@ -20,7 +20,7 @@ from shared.ui_components import add_ethPandaOps_logo
 # Import shared components  
 from shared.ui_components import apply_ethPandaOps_styling
 from shared.header import render_global_header, get_global_cluster, get_global_network
-from shared.ethereum.validators import load_validators_from_ethseer, load_blockprint_clients
+from shared.ethereum.validators import load_validator_entities, load_blockprint_clients
 
 
 def main():
@@ -703,7 +703,7 @@ def render_slow_period_analysis(combined_data, cdf_metrics, network, client_filt
     
     # Load entity and client mappings
     with st.spinner("Loading validator metadata..."):
-        entities = load_validators_from_ethseer(network, cluster)
+        entities = load_validator_entities(network, cluster)
         clients = load_blockprint_clients(network, cluster)
     
     # Create entity breakdown

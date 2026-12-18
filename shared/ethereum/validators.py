@@ -5,7 +5,7 @@ Functions for loading validator consensus client and entity information.
 """
 import pandas as pd
 from sqlalchemy import text
-from ..database import get_database_connection
+from ..database import get_database_connection, get_routed_connection
 import streamlit as st
 
 
@@ -88,54 +88,37 @@ def load_blockprint_clients(network, cluster_name=None):
 
 
 @st.cache_data(ttl=3600)  # Cache for 1 hour
-def load_validators_from_ethseer(network, cluster_name=None):
-    """Load validators from the ethseer_validator_entity table for the specified network.
-    
+def load_validator_entities(network, cluster_name=None):
+    """Load each validator's current organisation from the CBT dim_validator_attribution table.
+
     Args:
-        network (str): Network name (mainnet, holesky, sepolia)
-        cluster_name (str, optional): ClickHouse cluster name. If None, uses default cluster.
-        
+        network (str): Network name (mainnet, hoodi, sepolia)
+        cluster_name (str, optional): Unused; the query always runs on the CBT cluster.
+
     Returns:
-        dict: Mapping of proposer_index -> entity. Returns empty dict if no data available.
+        dict: Mapping of validator index -> organisation, such as lido, coinbase or whale_<withdrawal address>.
+            Unattributed validators are left out, so callers fall back to 'unknown'. Returns an empty dict
+            when the network has no attribution.
     """
-    connection = get_database_connection(cluster_name)
+    entity_query = f"""
+        SELECT validator_index, organisation
+        FROM `{network}`.dim_validator_attribution FINAL
+        -- The CBT cluster refuses queries that don't filter on the primary key (force_primary_key).
+        WHERE validator_index >= 0
+            AND to_epoch IS NULL
+            AND organisation != ''
+    """
+
+    connection = get_routed_connection(entity_query, cluster_name)
     if connection is None:
         return {}
-        
+
     try:
-        # Query to fetch validator entities from ethseer
-        proposer_query = text("""
-            SELECT 
-                `index` as proposer_index,
-                entity
-            FROM ethseer_validator_entity
-            WHERE 
-                meta_network_name = :network
-        """)
-        
-        result = connection.execute(proposer_query, {"network": network}).fetchall()
-        
-        # If no data is available (e.g., for non-mainnet networks), return empty dict
-        # The calling code should handle this gracefully with fallback to 'unknown'
-        if not result:
-            return {}
-        
-        # Convert the result to a pandas DataFrame
-        validator_entities_df = pd.DataFrame(result, columns=['proposer_index', 'entity'])
-        
-        # Convert the dataframe to a dictionary for easier lookup
-        validators_map = {}
-        for _, row in validator_entities_df.iterrows():
-            entity = row['entity']
-            if entity is None or pd.isna(entity) or entity == '':
-                entity = 'unknown'
-            validators_map[row['proposer_index']] = entity
-        
-        return validators_map
+        result = connection.execute(text(entity_query)).fetchall()
+        return {validator_index: organisation for validator_index, organisation in result}
     except Exception as e:
         # Log the error but don't fail - return empty dict for graceful fallback
-        # This handles cases where the ethseer_validator_entity table might not exist
-        # or have data for certain networks
+        # This handles networks without a CBT database or without attribution
         import logging
         logging.warning(f"Could not load validator entities for network {network}: {str(e)}")
         return {}
