@@ -6,7 +6,7 @@ import logging
 
 from shared.database import get_database_connection
 from shared.parquet_utils import calculate_parquet_urls, download_and_cache_parquet  
-from shared.ethereum.validators import load_validators_from_ethseer
+from shared.ethereum.validators import load_validator_entities
 from shared.ethereum.blocks import fetch_proposer_indices
 from pages.analysis.attestation_cdf.config_utils import get_supported_networks, get_data_source_options
 from pages.analysis.attestation_cdf._table_verification import verify_table_structures, get_verified_query_templates

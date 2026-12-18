@@ -13,7 +13,7 @@ Run with: streamlit run interactive_dashboard.py
 from pages.analysis.block_producer_performance.config_utils import *
 from pages.analysis.block_producer_performance.data_loaders import (
     load_blockprint_clients,
-    load_validators_from_ethseer,
+    load_validator_entities,
     load_attestation_data_parquet, 
     fetch_proposer_indices_parquet
 )
@@ -196,9 +196,9 @@ def main():
                 validators = load_blockprint_clients(network, cluster)
                 st.session_state.block_producer_validators = validators
                 
-                # Load ethseer validator entities (cached) - also uses ClickHouse
-                st.info("Loading ethseer validator entities...")
-                entities = load_validators_from_ethseer(network, cluster)
+                # Load validator entities (cached) - from the CBT ClickHouse cluster
+                st.info("Loading validator entities...")
+                entities = load_validator_entities(network, cluster)
                 st.session_state.block_producer_entities = entities
                 
                 # Load attestation data from parquet files (cached)
