@@ -123,7 +123,7 @@ import numpy as np
 # Import existing shared data loading functionality
 from shared.database import get_database_connection
 from shared.parquet_utils import calculate_parquet_urls, download_and_cache_parquet
-from shared.ethereum.validators import load_blockprint_clients, load_validators_from_ethseer
+from shared.ethereum.validators import load_blockprint_clients, load_validator_entities
 from shared.ethereum.blocks import fetch_proposer_indices, fetch_proposer_indices_parquet
 from shared.ethereum.attestations import load_attestation_data, load_attestation_data_parquet
 # Import other shared utilities as needed
